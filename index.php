@@ -105,7 +105,7 @@
 
 <!-- Call to Action Section -->
 <section class="cta-section">
-	<button class="cta-btn">Try It Now – Taste the Natural Difference</button>
+	<a href="product.php"><button class="cta-btn" >Try It Now – Taste the Natural Difference</button></a>
 </section>
 
 	<script>
@@ -137,7 +137,7 @@
 		if (!scrollTimerStarted) {
 			scrollTimerStarted = true;
 			scrollTimeout = setTimeout(function() {
-				window.location.href = 'login.html';
+				window.location.href = 'login.php';
 			}, 120000); // 2 minutes = 120000 ms
 		}
 	}
@@ -161,8 +161,8 @@
 			<div class="footer-contact">
 				<div class="footer-contact-title">Contact Us</div>
 				<div class="footer-address">123 Flavor Street,<br>Chennai, Tamil Nadu, India</div>
-				<div class="footer-phone">Phone: <a href="tel:+919876543210">+91 98765 43210</a></div>
-				<div class="footer-email">Email: <a href="mailto:info@thanitaste.com">info@thanitaste.com</a></div>
+				<div class="footer-phone">Phone: <a href="tel:+91 88834 16720">7806977057,+91 88834 16720</a></div>
+				<div class="footer-email">Email: <a href="mailto:thanitasteofficial@gmail.com">thanitasteofficial@gmail.com</a></div>
 			</div>
 			<div class="footer-links-vertical">
 				<div class="footer-links-title">Quick Links</div>
@@ -172,10 +172,12 @@
 				<a href="login.php">Login</a>
 			</div>
 			<div class="footer-social">
-				<a href="#" title="Instagram" class="footer-social-icon"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/instagram.svg" alt="Instagram" style="width:28px;height:28px;filter:invert(1);"></a>
-				<a href="#" title="Facebook" class="footer-social-icon"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/facebook.svg" alt="Facebook" style="width:28px;height:28px;filter:invert(1);"></a>
-				<a href="#" title="Twitter" class="footer-social-icon"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/twitter.svg" alt="Twitter" style="width:28px;height:28px;filter:invert(1);"></a>
-			</div>
+                <a href="https://www.instagram.com/thani_taste_25" title="Instagram" class="footer-social-icon" target="_blank">
+                <img src="https://cdn-icons-png.flaticon.com/512/174/174855.png" 
+                alt="Instagram" 
+                style="width:28px;height:28px;filter:invert(1);">
+                </a>
+            </div>
 		</div>
 	<div class="footer-bottom">
 		&copy; 2025 ThaniTaste. All rights reserved.

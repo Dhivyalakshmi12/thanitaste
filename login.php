@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email']) && isset($_P
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['user_name'] = $user['name'];
         $_SESSION['user_email'] = $user['email'];
-        header("Location: index.php");
+        header("Location: home.php");
         exit();
     } else {
         echo "<script>alert('Invalid email or password'); window.location='login.php';</script>";
@@ -147,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email']) && isset($_P
             passwordError.textContent = '';
             // Admin login check
             if (emailOrUser === 'admin' && password === 'ad123') {
-                window.location.href = 'admin.html';
+                window.location.href = 'admin.php';
                 return;
             }
             // Email validation for normal users

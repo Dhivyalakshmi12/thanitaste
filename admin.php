@@ -1,452 +1,286 @@
 <?php
-include('connect.php');
-// Handle delete user
-if (isset($_POST['dlt_user_id'])) {
-    $id = intval($_POST['dlt_user_id']);
-    mysqli_query($con, "DELETE FROM users WHERE id=$id");
-    echo "<script>location.href=window.location.href;</script>";
-    exit();
+include __DIR__ . '/connect.php';
+
+// Handle delete request for users
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
+    $action = $_POST['action'];
+
+    if ($action === 'delete_user' && !empty($_POST['user_email'])) {
+        // Use email as identifier since the users table doesn't have an `id` column
+        $email = mysqli_real_escape_string($con, $_POST['user_email']);
+        mysqli_query($con, "DELETE FROM users WHERE email='$email'");
+        header('Location: admin.php?view=users');
+        exit;
+    }
+
+    // handle order deletion
+    if ($action === 'delete_order' && !empty($_POST['order_id'])) {
+        $oid = mysqli_real_escape_string($con, $_POST['order_id']);
+        mysqli_query($con, "DELETE FROM orders WHERE id='$oid'");
+        header('Location: admin.php?view=orders');
+        exit;
+    }
+
+    // handle feedback deletion (use id)
+    if ($action === 'delete_feedback' && !empty($_POST['name'])) {
+        $fid = mysqli_real_escape_string($con, $_POST['name']);
+        mysqli_query($con, "DELETE FROM feedback WHERE name='$fid'");
+        header('Location: admin.php?view=feedback');
+        exit;
+    }
 }
-// Handle delete order
-if (isset($_POST['dlt_order_id'])) {
-    $id = intval($_POST['dlt_order_id']);
-    mysqli_query($con, "DELETE FROM orders WHERE id=$id");
-    echo "<script>location.href=window.location.href;</script>";
-    exit();
-}
-// Fetch users
-$users = mysqli_query($con, "SELECT * FROM users");
-// Fetch orders (assuming table name is 'orders')
-$orders = mysqli_query($con, "SELECT * FROM orders");
+
+$view = isset($_GET['view']) ? $_GET['view'] : 'dashboard';
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard - ThaniTaste</title>
-    <link rel="stylesheet" href="style.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Admin - ThaniTaste</title>
     <style>
-        body {
-            background: #f4f7fa;
-            margin: 0;
-            font-family: 'Segoe UI', Arial, sans-serif;
-        }
-
-        .admin-layout {
-            display: flex;
-            min-height: 100vh;
-        }
-
-        .admin-sidebar {
-            width: 230px;
-            background: linear-gradient(160deg, #1a237e 80%, #1976d2 100%);
-            color: #fff;
-            display: flex;
-            flex-direction: column;
-            padding: 0;
-            box-shadow: 2px 0 16px rgba(33, 150, 243, 0.08);
-            z-index: 2;
-        }
-
-        .admin-sidebar-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 32px 18px 18px 18px;
-            border-bottom: 1px solid #283593;
-        }
-
-        .admin-sidebar-header img {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid #fff;
-        }
-
-        .admin-sidebar-header .admin-name {
-            font-size: 1.1rem;
-            font-weight: bold;
-            color: #fff;
-        }
-
-        .admin-sidebar-header .admin-status {
-            font-size: 0.95rem;
-            color: #4fc3f7;
-            margin-top: 2px;
-        }
-
-        .admin-menu {
-            flex: 1 1 0%;
-            padding: 24px 0 0 0;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .admin-menu-link {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            color: #fff;
-            text-decoration: none;
-            font-size: 1.08rem;
-            padding: 12px 28px 12px 28px;
-            border-left: 4px solid transparent;
-            transition: background 0.18s, border 0.18s, color 0.18s;
-            border-radius: 0 18px 18px 0;
-            font-weight: 500;
-        }
-
-        .admin-menu-link.active,
-        .admin-menu-link:hover {
-            background: #283593;
-            border-left: 4px solid #ff9800;
-            color: #ffd180;
-        }
-
-        .admin-sidebar-footer {
-            padding: 18px 0 18px 0;
-            text-align: center;
-            font-size: 0.98rem;
-            color: #90caf9;
-            border-top: 1px solid #283593;
-        }
-
-        .admin-main {
-            flex: 1 1 0%;
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-        }
-
-        .admin-topbar {
-            background: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 18px 32px 18px 32px;
-            box-shadow: 0 2px 12px rgba(33, 150, 243, 0.07);
-            border-bottom: 1px solid #e3f2fd;
-            z-index: 1;
-        }
-
-        .admin-topbar .admin-logo {
-            font-size: 1.5rem;
-            font-weight: bold;
-            color: #1976d2;
-            letter-spacing: 2px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .admin-topbar .admin-user {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .admin-topbar .admin-user img {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid #1976d2;
-        }
-
-        .admin-topbar .admin-user-name {
-            font-weight: 600;
-            color: #1976d2;
-        }
-
-        .admin-dashboard-content {
-            padding: 36px 32px 32px 32px;
-            background: #f4f7fa;
-            min-height: 100vh;
-        }
-
-        .admin-dashboard-cards {
-            display: flex;
-            gap: 24px;
-            flex-wrap: wrap;
-            margin-bottom: 32px;
-        }
-
-        .admin-dashboard-card {
-            flex: 1 1 180px;
-            min-width: 180px;
-            background: #fff;
-            border-radius: 18px;
-            box-shadow: 0 2px 10px rgba(33, 150, 243, 0.10);
-            padding: 28px 18px 18px 18px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            gap: 8px;
-            position: relative;
-        }
-
-        .admin-dashboard-card .admin-card-icon {
-            font-size: 2.2rem;
-            margin-bottom: 8px;
-        }
-
-        .admin-dashboard-card .admin-card-label {
-            color: #1976d2;
-            font-size: 1.1rem;
-            font-weight: 600;
-        }
-
-        .admin-dashboard-card .admin-card-value {
-            font-size: 1.7rem;
-            font-weight: bold;
-            color: #ff9800;
-        }
-
-        .admin-dashboard-card .admin-card-desc {
-            color: #888;
-            font-size: 0.98rem;
-        }
-
-        .admin-dashboard-socials {
-            display: flex;
-            gap: 18px;
-            margin-bottom: 32px;
-            flex-wrap: wrap;
-        }
-
-        .admin-dashboard-social {
-            flex: 1 1 120px;
-            min-width: 120px;
-            background: #fff;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(33, 150, 243, 0.10);
-            padding: 18px 10px 10px 10px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            gap: 4px;
-        }
-
-        .admin-dashboard-social .admin-social-icon {
-            font-size: 2rem;
-            margin-bottom: 4px;
-        }
-
-        .admin-dashboard-social .admin-social-label {
-            color: #1976d2;
-            font-size: 1.05rem;
-            font-weight: 600;
-        }
-
-        .admin-dashboard-social .admin-social-value {
-            font-size: 1.2rem;
-            font-weight: bold;
-            color: #ff9800;
-        }
-
-        .admin-dashboard-social .admin-social-desc {
-            color: #888;
-            font-size: 0.95rem;
-        }
-
-        .admin-logout-btn {
-            background: linear-gradient(90deg, #ff9800 60%, #ffd180 100%);
-            color: #fff;
-            font-size: 1.1rem;
-            font-weight: bold;
-            padding: 12px 32px;
-            border: none;
-            border-radius: 24px;
-            box-shadow: 0 4px 24px rgba(255, 152, 0, 0.18);
-            cursor: pointer;
-            transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
-            letter-spacing: 1px;
-            margin: 0 auto;
-            display: block;
-            margin-top: 32px;
-        }
-
-        .admin-logout-btn:hover {
-            background: linear-gradient(90deg, #ffa726 60%, #ffb74d 100%);
-            transform: translateY(-2px) scale(1.04);
-            box-shadow: 0 8px 32px rgba(255, 152, 0, 0.28);
-        }
-
-        @media (max-width: 900px) {
-            .admin-layout {
-                flex-direction: column;
-            }
-
-            .admin-sidebar {
-                width: 100vw;
-                flex-direction: row;
-                height: auto;
-            }
-
-            .admin-main {
-                width: 100vw;
-            }
-
-            .admin-dashboard-cards,
-            .admin-dashboard-socials {
-                flex-direction: column;
-                gap: 18px;
-            }
-        }
-
-        @media (max-width: 600px) {
-            .admin-dashboard-content {
-                padding: 12px 2vw 12px 2vw;
-            }
-
-            .admin-topbar {
-                padding: 10px 8px;
-            }
-        }
+        /* Minimal admin styles */
+        :root{--accent:#1976d2;--accent-2:#ff9800}
+        body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f4f7fa;color:#222}
+        .layout{display:flex;min-height:100vh}
+        .sidebar{width:220px;background:linear-gradient(160deg,#1a237e 80%,var(--accent) 100%);color:#fff;padding:18px 0;box-shadow:2px 0 12px rgba(0,0,0,.06)}
+        .sidebar .logo{display:flex;align-items:center;gap:12px;padding:12px 18px}
+        .sidebar .logo img{width:38px;height:38px;border-radius:6px}
+        .menu{display:flex;flex-direction:column;padding:8px}
+        .menu a{color:#fff;text-decoration:none;padding:10px 18px;border-left:4px solid transparent;margin:4px 8px;border-radius:0 12px 12px 0}
+        .menu a.active,.menu a:hover{background:#283593;border-left-color:var(--accent-2);color:#fff}
+        .main{flex:1;display:flex;flex-direction:column}
+        .topbar{background:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e6eef9}
+        .content{padding:28px}
+        table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden}
+        th,td{padding:12px 14px;border-bottom:1px solid #f0f4fb;text-align:left}
+        th{background:#f7fbff;color:var(--accent);font-weight:600}
+        .btn{display:inline-block;padding:8px 12px;background:var(--accent-2);color:#fff;border-radius:6px;text-decoration:none;border:0;cursor:pointer}
+        .btn.ghost{background:transparent;color:var(--accent);border:1px solid #e6f0ff}
+        .small{font-size:.9rem;color:#666}
+        .note{margin:14px 0;color:#666}
+        @media(max-width:800px){.layout{flex-direction:column}.sidebar{width:100%;display:flex;overflow:auto}}
     </style>
 </head>
-
 <body>
-    <div class="admin-layout">
-        <aside class="admin-sidebar">
-            <div class="admin-sidebar-header">
-                <img src="images/logo.png" alt="Admin Profile">
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="images/logo.png" alt="logo">
                 <div>
-                    <div class="admin-name">Admin</div>
-                    <div class="admin-status">● Online</div>
+                    <div style="font-weight:700">ThaniTaste</div>
+                    <div class="small">Admin Panel</div>
                 </div>
             </div>
-            <nav class="admin-menu">
-                <a href="#" class="admin-menu-link active" id="dashboard-link">&#128200; Dashboard</a>
-                <a href="#" class="admin-menu-link" id="users-link">&#128101; Users</a>
-                <a href="#" class="admin-menu-link" id="orders-link">&#128179; Orders</a>
-                <a href="#" class="admin-menu-link">&#10010;/&#10006; Add/Dlt Item</a>
-                <a href="login.php" class="admin-menu-link">&#xf08b;Logout</a>
+            <nav class="menu">
+                <a href="admin.php?view=dashboard" class="<?php echo ($view=='dashboard')? 'active':''; ?>">Dashboard</a>
+                <a href="admin.php?view=users" onclick="window.location.href='admin.php?view=users'; return false;" class="<?php echo ($view=='users')? 'active':''; ?>">Users</a>
+                <a href="admin.php?view=orders" class="<?php echo ($view=='orders')? 'active':''; ?>">Orders</a>
+                <a href="admin.php?view=feedback" class="<?php echo ($view=='feedback')? 'active':''; ?>">Feedback</a>
+                <a href="login.php" style="margin-top:8px">Logout</a>
             </nav>
-            <div class="admin-sidebar-footer">&copy; 2025 ThaniTaste</div>
+            <div style="padding:12px 18px;color:#b3d7ff;font-size:.95rem">&copy; <?php echo date('Y'); ?> ThaniTaste</div>
         </aside>
-        <main class="admin-main">
-            <div class="admin-topbar">
-                <div class="admin-logo"><img src="images/logo.png" alt="Logo"
-                        style="height:32px;width:32px;vertical-align:middle;"> ThaniTaste Admin</div>
-                <div class="admin-user">
-                    <span class="admin-user-name">Admin</span>
-                    <img src="images/logo.png" alt="Admin Profile">
-                </div>
-            </div>
-            <div class="admin-dashboard-content">
-                <div id="dashboard-section">
-                    <div class="admin-dashboard-cards">
-                        <div class="admin-dashboard-card">
-                            <div class="admin-card-icon">&#128100;</div>
-                            <div class="admin-card-label">Users</div>
-                            <div class="admin-card-value" id="admin-users">0</div>
-                            <div class="admin-card-desc">Registered users</div>
+
+        <main class="main">
+            <header class="topbar">
+                <div style="font-weight:700;color:var(--accent)">Admin Dashboard</div>
+                <div class="small">Manage users, orders and feedback</div>
+            </header>
+
+            <section class="content">
+                <?php if ($view === 'dashboard'): ?>
+                    <h2>Overview</h2>
+                    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px">
+                        <div style="background:#fff;padding:18px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.03);min-width:220px;display:flex;align-items:center;gap:12px">
+                            <div style="width:76px;height:76px;background:linear-gradient(180deg, #99ccff,#fff);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                                <!-- users icon -->
+                                <svg width="35" height="35" viewBox="0 0 24 24" fill="none" color=#F08080	 xmlns="http://www.w3.org/2000/svg"><path d="M16 11c1.657 0 3-1.567 3-3.5S17.657 4 16 4s-3 1.567-3 3.5S14.343 11 16 11zM8 11c1.657 0 3-1.567 3-3.5S9.657 4 8 4 5 5.567 5 7.5 6.343 11 8 11z" stroke="#1976d2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 20c0-2.5 3.582-4.5 8-4.5s8 2 8 4.5" stroke="#1976d2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </div>
+                            <div>
+                                <div class="small">Registered users</div>
+                                <div style="font-size:20px;font-weight:700;color:var(--accent)">
+                                    <?php
+                                    $countUsers = 0;
+                                    $r = mysqli_query($con, "SELECT COUNT(*) AS c FROM users");
+                                    if ($r) { $row = mysqli_fetch_assoc($r); $countUsers = intval($row['c']); }
+                                    echo $countUsers;
+                                    ?>
+                                </div>
+                            </div>
                         </div>
-                        <div class="admin-dashboard-card">
-                            <div class="admin-card-icon">&#128179;</div>
-                            <div class="admin-card-label">Orders</div>
-                            <div class="admin-card-value" id="admin-orders">0</div>
-                            <div class="admin-card-desc">Total orders</div>
+
+                        <div style="background:#fff;padding:18px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.03);min-width:220px;display:flex;align-items:center;gap:12px">
+                            <div style="width:56px;height:56px;background:linear-gradient(180deg,#ffb380,#fff);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                                <!-- orders icon -->
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7h18M7 7v12a1 1 0 001 1h8a1 1 0 001-1V7" stroke="#ff9800" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 3v4M8 3v4" stroke="#ff9800" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </div>
+                            <div>
+                                <div class="small">Orders</div>
+                                <div style="font-size:20px;font-weight:700;color:var(--accent)">
+                                    <?php
+                                    $countOrders = 0;
+                                    $ro = mysqli_query($con, "SELECT COUNT(*) AS c FROM orders");
+                                    if ($ro) { $rowo = mysqli_fetch_assoc($ro); $countOrders = intval($rowo['c']); }
+                                    echo $countOrders;
+                                    ?>
+                                </div>
+                            </div>
                         </div>
-                        <div class="admin-dashboard-card">
-                            <div class="admin-card-icon">&#128172;</div>
-                            <div class="admin-card-label">Comments</div>
-                            <div class="admin-card-value" id="admin-comments">0</div>
-                            <div class="admin-card-desc">User comments</div>
-                        </div>
-                        <div class="admin-dashboard-card">
-                            <div class="admin-card-icon">&#128202;</div>
-                            <div class="admin-card-label">Site Visits</div>
-                            <div class="admin-card-value" id="admin-visits">0</div>
-                            <div class="admin-card-desc">Total visits</div>
+
+                        <div style="background:#fff;padding:18px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.03);min-width:220px;display:flex;align-items:center;gap:12px">
+                            <div style="width:56px;height:56px;background:linear-gradient(180deg,#df9fbf,#fff);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                                <!-- feedback icon -->
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" stroke="#8e24aa" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </div>
+                            <div>
+                                <div class="small">Feedback</div>
+                                <div style="font-size:20px;font-weight:700;color:var(--accent)">
+                                    <?php
+                                    $countFeedback = 0;
+                                    $rf = @mysqli_query($con, "SELECT COUNT(*) AS c FROM feedback");
+                                    if ($rf) { $rowf = mysqli_fetch_assoc($rf); $countFeedback = intval($rowf['c']); }
+                                    echo $countFeedback;
+                                    ?>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div style="margin-bottom:32px;">
-                        <h3 style="color:#1976d2;margin-bottom:10px;">Recent Activity</h3>
-                        <ul style="list-style:none;padding:0;color:#1976d2;font-size:1.08rem;">
-                            <li>Order #ORD123456 paid</li>
-                            <li>Comment approved</li>
-                            <li>Order #ORD123457 submitted</li>
-                        </ul>
-                    </div>
-                </div>
-                <div id="users-section" style="display:none;">
-                    <h2 style="color:#1976d2;">Users Table</h2>
-                    <table style="width:100%;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(33,150,243,0.10);margin-bottom:32px;">
-                        <tr style="background:#e3f2fd;color:#1976d2;font-weight:bold;">
-                            <th>ID</th><th>Name</th><th>Email</th><th>Action</th>
-                        </tr>
-                        <?php while($row = mysqli_fetch_assoc($users)): ?>
-                        <tr>
-                            <td><?php echo $row['id']; ?></td>
-                            <td><?php echo $row['name']; ?></td>
-                            <td><?php echo $row['email']; ?></td>
-                            <td><form method="post" style="display:inline;"><input type="hidden" name="dlt_user_id" value="<?php echo $row['id']; ?>"><button type="submit" style="color:#fff;background:#d32f2f;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;">Delete</button></form></td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </table>
-                </div>
-                <div id="orders-section" style="display:none;">
-                    <h2 style="color:#1976d2;">Orders Table</h2>
-                    <table style="width:100%;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(33,150,243,0.10);margin-bottom:32px;">
-                        <tr style="background:#e3f2fd;color:#1976d2;font-weight:bold;">
-                            <th>ID</th><th>Order ID</th><th>Name</th><th>Address</th><th>Quantity</th><th>Action</th>
-                        </tr>
-                        <?php while($row = mysqli_fetch_assoc($orders)): ?>
-                        <tr>
-                            <td><?php echo $row['id']; ?></td>
-                            <td><?php echo $row['orderid']; ?></td>
-                            <td><?php echo $row['name']; ?></td>
-                            <td><?php echo $row['address']; ?></td>
-                            <td><?php echo $row['quantity']; ?></td>
-                            <td><form method="post" style="display:inline;"><input type="hidden" name="dlt_order_id" value="<?php echo $row['id']; ?>"><button type="submit" style="color:#fff;background:#d32f2f;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;">Delete</button></form></td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </table>
-                </div>
-            </div>
+
+                <?php elseif ($view === 'users'): ?>
+                    <h2>Registered Users</h2>
+                    <?php
+                    // Select name and email (table uses these columns)
+                    $sql = "SELECT name, email FROM users ORDER BY name DESC";
+                    $res = mysqli_query($con, $sql);
+                    if ($res && mysqli_num_rows($res) > 0): ?>
+                        <table>
+                            <thead>
+                                <tr><th>Name</th><th>Email</th><th style="width:160px">Action</th></tr>
+                            </thead>
+                            <tbody>
+                            <?php while ($u = mysqli_fetch_assoc($res)): ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($u['name']); ?></td>
+                                    <td><?php echo htmlspecialchars($u['email']); ?></td>
+                                    <td>
+                                        <form method="post" onsubmit="return confirm('Delete user <?php echo addslashes(htmlspecialchars($u['name'])); ?>?');" style="display:inline">
+                                            <input type="hidden" name="action" value="delete_user">
+                                            <input type="hidden" name="user_email" value="<?php echo htmlspecialchars($u['email']); ?>">
+                                            <button type="submit" class="btn">Delete</button>
+                                        </form>
+                                        <a class="btn ghost" href="mailto:<?php echo htmlspecialchars($u['email']); ?>">Email</a>
+                                    </td>
+                                </tr>
+                            <?php endwhile; ?>
+                            </tbody>
+                        </table>
+                    <?php else: ?>
+                        <p>No users found in the database.</p>
+                    <?php endif; ?>
+
+                <!-- for orders-->
+                <?php elseif ($view === 'orders'): ?>
+                    <h2>Orders</h2>
+                    <?php
+                    $orders_sql = "SELECT id, name, email, contact, address FROM orders ORDER BY id DESC";
+                    $orders_res = mysqli_query($con, $orders_sql);
+
+                    if ($orders_res === false):
+                        echo '<p class="small" style="color:#b71c1c">Query failed: ' . htmlspecialchars(mysqli_error($con)) . '</p>';
+                    elseif (mysqli_num_rows($orders_res) > 0):
+                    ?>
+                        <table>
+                            <thead>
+                                <tr><th>Order ID</th><th>Name</th><th>Email</th><th>Contact</th><th>Address</th><th style="width:140px">Action</th></tr>
+                            </thead>
+                            <tbody>
+                            <?php while ($o = mysqli_fetch_assoc($orders_res)): ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($o['id']); ?></td>
+                                    <td><?php echo htmlspecialchars($o['name']); ?></td>
+                                    <td><?php echo htmlspecialchars($o['email']); ?></td>
+                                    <td><?php echo htmlspecialchars($o['contact']); ?></td>
+                                    <td><?php echo htmlspecialchars($o['address']); ?></td>
+                                    <td>
+                                        <form method="post" onsubmit="return confirm('Delete order <?php echo addslashes(htmlspecialchars($o['id'])); ?>?');" style="display:inline">
+                                            <input type="hidden" name="action" value="delete_order">
+                                            <input type="hidden" name="order_id" value="<?php echo htmlspecialchars($o['id']); ?>">
+                                            <button type="submit" class="btn">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endwhile; ?>
+                            </tbody>
+                        </table>
+                    <?php else: ?>
+                        <p class="small">No orders found.</p>
+                    <?php endif; ?>
+
+                <!-- for feedback -->
+                <?php elseif ($view === 'feedback'): ?>
+                    <h2>Feedback</h2>
+                    <?php
+                    $feedback_sql = "SELECT  name, email, message FROM feedback ORDER BY name DESC";
+                    $feedback_res = mysqli_query($con, $feedback_sql);
+
+                    if ($feedback_res === false):
+                        echo '<p class="small" style="color:#b71c1c">Query failed: ' . htmlspecialchars(mysqli_error($con)) . '</p>';
+                    elseif (mysqli_num_rows($feedback_res) > 0):
+                    ?>
+                        <table>
+                            <thead>
+                                <tr><th>Name</th><th>Email</th><th>Message</th><th style="width:140px">Action</th></tr>
+                            </thead>
+                            <tbody>
+                            <?php while ($f = mysqli_fetch_assoc($feedback_res)): ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($f['name']); ?></td>
+                                    <td><?php echo htmlspecialchars($f['email']); ?></td>
+                                    <td><?php echo nl2br(htmlspecialchars($f['message'])); ?></td>
+                                    <td>
+                                        <form method="post" onsubmit="return confirm('Delete feedback from <?php echo addslashes(htmlspecialchars($f['name'])); ?>?');" style="display:inline">
+                                            <input type="hidden" name="action" value="delete_feedback">
+                                            <input type="hidden" name="name" value="<?php echo htmlspecialchars($f['name']); ?>">
+                                            <button type="submit" class="btn">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endwhile; ?>
+                            </tbody>
+                        </table>
+                    <?php else: ?>
+                        <p class="small">No feedback found.</p>
+                    <?php endif; ?>
+
+                <?php else: ?>
+                    <p>Invalid view selected</p>
+                <?php endif; ?>
+            </section>
         </main>
     </div>
-    <script>
-        // Dummy stats for demo
-        document.getElementById('admin-users').textContent = document.querySelectorAll('#users-section table tr').length-1;
-        document.getElementById('admin-orders').textContent = document.querySelectorAll('#orders-section table tr').length-1;
-        document.getElementById('admin-comments').textContent = '18';
-        document.getElementById('admin-visits').textContent = '1,234';
-        // Sidebar navigation
-        document.getElementById('dashboard-link').onclick = function() {
-            document.getElementById('dashboard-section').style.display = '';
-            document.getElementById('users-section').style.display = 'none';
-            document.getElementById('orders-section').style.display = 'none';
-            setActive(this);
-            return false;
-        };
-        document.getElementById('users-link').onclick = function() {
-            document.getElementById('dashboard-section').style.display = 'none';
-            document.getElementById('users-section').style.display = '';
-            document.getElementById('orders-section').style.display = 'none';
-            setActive(this);
-            return false;
-        };
-        document.getElementById('orders-link').onclick = function() {
-            document.getElementById('dashboard-section').style.display = 'none';
-            document.getElementById('users-section').style.display = 'none';
-            document.getElementById('orders-section').style.display = '';
-            setActive(this);
-            return false;
-        };
-        function setActive(link) {
-            document.querySelectorAll('.admin-menu-link').forEach(function(l) { l.classList.remove('active'); });
-            link.classList.add('active');
-        }
-    </script>
-</body>
 
+    <script>
+    // Ensure sidebar menu links perform a full navigation
+    document.addEventListener('DOMContentLoaded', function() {
+        var menuLinks = document.querySelectorAll('.menu a');
+        menuLinks.forEach(function(a){
+            a.addEventListener('click', function(e){
+                var href = a.getAttribute('href');
+                if (!href || href === '#') return; // placeholder
+
+                // Force navigation to href (reload) so server-side view renders
+                var target = new URL(href, window.location.href).href;
+                if (window.location.href !== target) {
+                    window.location.href = target;
+                } else {
+                    window.location.reload();
+                }
+                e.preventDefault();
+            });
+        });
+    });
+    </script>
+
+</body>
 </html>

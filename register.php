@@ -135,8 +135,7 @@ if(isset($_POST['name']) && isset($_POST['email']) && isset($_POST['password']) 
             </div>
             <button type="submit" class="submit-btn">Register</button>
         </form>
-        <a href="login.html" class="switch-link">Already have an account? Login</a>
+        <a href="login.php" class="switch-link">Already have an account? Login</a>
     </div>
-    <!-- Client-side validation is handled by HTML5 and PHP. -->
 </body>
 </html>
